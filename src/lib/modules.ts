@@ -782,7 +782,7 @@ export const modules: LabModule[] = [
   },
   {
     slug: "pismi-lab4",
-    title: "ЛР 4 · Встановлення Laravel та Laravel Breeze у Docker",
+    title: "ЛР 4 · Розробка web-додатку за допомогою фреймворку з MVC архітектурою",
     category: "pismi",
     tagline: { uk: "оточення з архіву · Laravel · Breeze", ru: "окружение из архива · Laravel · Breeze" },
     description:
