@@ -6,7 +6,7 @@ import { InfoNote } from "@/components/ui/info-note";
 import { DrawingView } from "@/components/drawing-view";
 import { c, Grid, Section } from "@/components/kfs-ui";
 import { useLang } from "@/components/lang";
-import { CMD, GIBSON3, KOK_DIST, dbShare, fmt, intensities, lab1, lab2, lab3, lab4, lab5, lab6, lab7, pairKey, share, type KfsVariant } from "@/lib/algorithms/kfs";
+import { CMD, GIBSON3, KOK_DIST, fmt, intensities, lab1, lab2, lab3, lab4, lab5, lab6, lab7, pairKey, share, type KfsVariant } from "@/lib/algorithms/kfs";
 import { bars, fan, finalStructure, flowGraph, fragment, kokTree, perRequest, rowsLayout, star, treeLayout } from "@/lib/algorithms/kfs-figures";
 
 /** Расчёты ЛР4 и интенсивности заявок — общая основа ЛР5–ЛР7. */
@@ -33,8 +33,7 @@ function LamNote({ missing }: { missing: string[] }) {
   );
 }
 
-// потоки до БД рахуються в Мбайт/с (обсяги масивів у Мбайт), показуються в Мбіт/с - потік у біт/с, як решта
-const mb = (x: number) => fmt(x * 8, 2);
+const mb = (x: number) => fmt(x, 2);
 
 // --- ЛР5 -----------------------------------------------------------------------------
 
@@ -135,7 +134,7 @@ export function Lab6View({ v }: { v: KfsVariant }) {
           </select>
         </label>
         <DrawingView
-          drawing={fragment(q.steps, q.obj, ctrlTo, lz, (v.db ?? []).map((d) => [d.name, d.size]), (a, f) => dbShare(v.db?.find((d) => d.name === a)?.frac[f - 1] ?? 0), (q.to ?? "").split(",").filter(Boolean).map((t) => [t, q.vol ?? 0]))}
+          drawing={fragment(q.steps, q.obj, ctrlTo, lz, (v.db ?? []).map((d) => [d.name, d.size]), (a, f) => v.db?.find((d) => d.name === a)?.frac[f - 1] ?? 0, (q.to ?? "").split(",").filter(Boolean).map((t) => [t, q.vol ?? 0]))}
           title={`Ланцюжок заявки ${q.name} зі звертанням до БД (перші два кроки), повідомленнями і керуючим впливом`}
         />
         <div className="space-y-1 font-mono text-sm text-ink-dim">
@@ -145,13 +144,13 @@ export function Lab6View({ v }: { v: KfsVariant }) {
           </div>
           {first?.a && (
             <div>
-              БД: Ф{first.f} читає з {first.a.name} {share(first.a.frac[first.f - 1])} % масиву: {share(dbShare(first.a.frac[first.f - 1]))} × {fmt(lz, 3)} × {first.a.size} ={" "}
-              {fmt(dbShare(first.a.frac[first.f - 1]) * lz * first.a.size, 4)} Мбайт/с = {mb(dbShare(first.a.frac[first.f - 1]) * lz * first.a.size)} Мбіт/с; разом за ланцюжком {mb(l6.dbReq[q.name])} Мбіт/с
+              БД: Ф{first.f} читає з {first.a.name} частку {share(first.a.frac[first.f - 1])}: {share(first.a.frac[first.f - 1])} × {fmt(lz, 3)} × {first.a.size} ={" "}
+              {fmt(first.a.frac[first.f - 1] * lz * first.a.size, 3)} Мбайт/с; разом за ланцюжком {mb(l6.dbReq[q.name])} Мбайт/с
             </div>
           )}
         </div>
         <p className="text-sm leading-relaxed text-ink-dim">
-          {tx("Формула потоку до БД — з рис. 1 методички: на стрілках до масивів підписано «частка*λ*обсяг». «Використовувану частину масивів БД» сайт читає у відсотках: методичка одиниць не вказує, а як частка одиниці вона при масивах до 4096 Мбайт дає потоки в тисячі Мбайт/с, на два порядки більше за приклад методички. Потоки до БД показано в Мбіт/с, як і решта потоків у біт/с. Програми CSprj, якою методичка рахує потоки до БД, у студентів немає. Усі звертання вважаються читанням, як у методичці.","Формула потока к БД — с рис. 1 методички: на стрелках к массивам подписано «частка*λ*обсяг». «Використовувану частину масивів БД» сайт читает в процентах: методичка единиц не указывает, а как доля единицы она при массивах до 4096 Мбайт даёт потоки в тысячи Мбайт/с, на два порядка больше примера методички. Потоки к БД показаны в Мбит/с, как и остальные потоки в бит/с. Программы CSprj, которой методичка считает потоки к БД, у студентов нет. Все обращения считаются чтением, как в методичке.")}
+          {tx("Формула потоку до БД — з рис. 1 методички: на стрілках до масивів підписано «частка*λ*обсяг». Програми CSprj, якою методичка рахує потоки до БД, у студентів немає. Усі звертання вважаються читанням, як у методичці.","Формула потока к БД — с рис. 1 методички: на стрелках к массивам подписано «частка*λ*обсяг». Программы CSprj, которой методичка считает потоки к БД, у студентов нет. Все обращения считаются чтением, как в методичке.")}
         </p>
       </Section>
       <Section title={{ uk: "Потоки керуючих впливів", ru: "Потоки управляющих воздействий" }}>
@@ -168,17 +167,17 @@ export function Lab6View({ v }: { v: KfsVariant }) {
       </Section>
       <Section title={{ uk: "Потоки до бази даних", ru: "Потоки к базе данных" }}>
         <Grid
-          title="Потоки заявок до масивів БД, Мбіт/с"
+          title="Потоки заявок до масивів БД, Мбайт/с"
           head={["Заявка", ...(v.db ?? []).map((d) => `${d.name} (${d.size})`), "Разом"]}
           rows={l4.reqs.map((r) => [r.name, ...(v.db ?? []).map((d) => (l6.dbDetail[r.name][d.name] ? mb(l6.dbDetail[r.name][d.name]) : "–")), c(mb(l6.dbReq[r.name]), undefined, true)])}
         />
-        <Grid title="Потоки до масивів БД за об'єктами, Мбіт/с" head={["Об'єкт", ...(v.db ?? []).map((d) => d.name), "Разом"]} rows={v.names.map((o) => [o, ...(v.db ?? []).map((d) => mb(l6.dbArr[`${o}→${d.name}`] ?? 0)), c(mb(l6.dbObj[o] ?? 0), undefined, true)])} />
+        <Grid title="Потоки до масивів БД за об'єктами, Мбайт/с" head={["Об'єкт", ...(v.db ?? []).map((d) => d.name), "Разом"]} rows={v.names.map((o) => [o, ...(v.db ?? []).map((d) => mb(l6.dbArr[`${o}→${d.name}`] ?? 0)), c(mb(l6.dbObj[o] ?? 0), undefined, true)])} />
         {(() => {
           const half = Math.ceil(l4.reqs.length / 2);
           const items = l4.reqs.map((r) => [r.name, l6.dbReq[r.name]] as [string, number]);
-          return <DrawingView drawing={fan("БД", items.slice(0, half), items.slice(half), mb)} title="Граф інформаційних потоків до бази даних за заявками, Мбіт/с" />;
+          return <DrawingView drawing={fan("БД", items.slice(0, half), items.slice(half), mb)} title="Граф інформаційних потоків до бази даних за заявками, Мбайт/с" />;
         })()}
-        <DrawingView drawing={star("БД", v.names.map((o) => [o, l6.dbObj[o] ?? 0]), mb)} title="Узагальнена структура інформаційних потоків до бази даних, Мбіт/с" />
+        <DrawingView drawing={star("БД", v.names.map((o) => [o, l6.dbObj[o] ?? 0]), mb)} title="Узагальнена структура інформаційних потоків до бази даних, Мбайт/с" />
       </Section>
       <Section title={{ uk: "Узагальнена інформаційна структура", ru: "Обобщённая информационная структура" }}>
         <p className="text-sm leading-relaxed text-ink-dim">
@@ -288,10 +287,10 @@ export function Lab7View({ v }: { v: KfsVariant }) {
         <p className="text-sm leading-relaxed text-ink-dim">
           {tx("Центральна БД — у КОК з найбільшою інтенсивністю звертань до БД: при актуалізації мережею йдуть потоки решти КОК, і їх сума тоді мінімальна (на рис. 8 методички підписи «ЦБД в КОК-1» і «ЦБД в КОК-2» переплутані, висновок правильний).","Центральная БД — в КОК с наибольшей интенсивностью обращений к БД: при актуализации по сети идут потоки остальных КОК, и их сумма тогда минимальна (на рис. 8 методички подписи «ЦБД в КОК-1» и «ЦБД в КОК-2» перепутаны, вывод верный).")}
         </p>
-        <Grid title="Навантаження мережі при актуалізації, Мбіт/с" head={["ЦБД у", "Потік КОК до БД", "Сума потоків решти КОК"]} rows={l7.koks.map((k) => [k.name, mb(k.db), c(mb(l7.place[k.name]), k === l7.central ? "tree" : undefined)])} />
+        <Grid title="Навантаження мережі при актуалізації, Мбайт/с" head={["ЦБД у", "Потік КОК до БД", "Сума потоків решти КОК"]} rows={l7.koks.map((k) => [k.name, mb(k.db), c(mb(l7.place[k.name]), k === l7.central ? "tree" : undefined)])} />
         <div className="grid gap-4 lg:grid-cols-2">
-          <DrawingView drawing={star("БД", l7.koks.map((k) => [k.name, k.db]), mb)} title="Потоки від бази даних за КОК, Мбіт/с" />
-          <DrawingView drawing={kokTree(tpos, Object.fromEntries(l7.ids.map((id) => [id, `${kname[id]}\n${nm(id)}`])), l7.final.map((e) => [e.a, e.b, mb(e.db)]), { r: 30, cbd: l7.central.id })} title={`Потоки актуалізації БД по каналах при ЦБД у ${l7.central.name}, Мбіт/с`} />
+          <DrawingView drawing={star("БД", l7.koks.map((k) => [k.name, k.db]), mb)} title="Потоки від бази даних за КОК, Мбайт/с" />
+          <DrawingView drawing={kokTree(tpos, Object.fromEntries(l7.ids.map((id) => [id, `${kname[id]}\n${nm(id)}`])), l7.final.map((e) => [e.a, e.b, mb(e.db)]), { r: 30, cbd: l7.central.id })} title={`Потоки актуалізації БД по каналах при ЦБД у ${l7.central.name}, Мбайт/с`} />
         </div>
       </Section>
       <Section title={{ uk: "Раціональна технічна структура", ru: "Рациональная техническая структура" }}>
@@ -299,7 +298,7 @@ export function Lab7View({ v }: { v: KfsVariant }) {
           drawing={finalStructure(
             fpos,
             Object.fromEntries(l7.koks.map((k) => [k.id, [k.name, k.to.join(", "), k.mkp.name, `R = ${fmt(k.R, 3)}`]])),
-            l7.final.map((e) => [e.a, e.b, [`Рраб = ${Math.round(e.work)} біт/с`, `Рбд = ${mb(e.db)} Мбіт/с`, `L = ${fmt(e.len)} км`]]),
+            l7.final.map((e) => [e.a, e.b, [`Рраб = ${Math.round(e.work)} біт/с`, `Рбд = ${fmt(e.db, 1)} Мбайт/с`, `L = ${fmt(e.len)} км`]]),
             l7.central.id,
           )}
           title="Раціональний варіант структури КС керування підприємством"
