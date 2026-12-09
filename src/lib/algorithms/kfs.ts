@@ -516,6 +516,15 @@ export function lab5(v: KfsVariant, l4: ReturnType<typeof lab4>, lam: Record<str
 /** Керуючий вплив кодується 2 байтами (методичка ЛР6). */
 export const CTRL_BYTES = 2;
 
+/**
+ * «Використовувана частина масивів БД» у варіантах задана у відсотках (0,004 = 0,004 % масиву).
+ * Як частка одиниці вона давала б ФПБ десятки мегабайт на одне виконання при ~70 тис. пересилань
+ * і потоки ТП у тисячі Мбайт/с; Єгоров 09.12.2026: «слишком большие потоки, перепроверьте».
+ */
+export const DB_SHARE_PERCENT = true;
+/** Частка масиву, яку бере формула «частка × λ × обсяг», з числа у варіанті. */
+export const dbShare = (x: number) => (DB_SHARE_PERCENT ? x / 100 : x);
+
 export function lab6(v: KfsVariant, l4: ReturnType<typeof lab4>, lam: Record<string, number | null>) {
   const ctrl: Record<string, number> = {}; // «від→до»
   const msg: Record<string, number> = {};
@@ -533,12 +542,12 @@ export function lab6(v: KfsVariant, l4: ReturnType<typeof lab4>, lam: Record<str
       add(ctrl, `${q.obj}→${dst}`, lz * CTRL_BYTES * 8);
     }
     for (const dst of (q.to ?? "").split(",").map((x) => x.trim()).filter(Boolean)) add(msg, `${q.obj}→${dst}`, lz * (q.vol ?? 0) * 8);
-    // звертання ФПБ ланцюга до масивів: частка × λ × обсяг (рис. 1 методички ЛР6)
+    // звертання ФПБ ланцюга до масивів: частка × λ × обсяг (рис. 1 методички ЛР6), частка - з відсотків
     const arr: Record<string, number> = {};
     for (const st of q.steps)
       for (const [coef, f] of st.terms)
         for (const a of v.db ?? []) {
-          const fr = a.frac[f - 1] ?? 0;
+          const fr = dbShare(a.frac[f - 1] ?? 0);
           if (fr) add(arr, a.name, coef * fr * lz * a.size);
         }
     dbDetail[q.name] = arr;
